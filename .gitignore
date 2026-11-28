@@ -1,0 +1,20 @@
+# Generated Roblox place files & local builds
+*.rbxl
+*.rbxlx
+
+# Roblox Studio lock files
+*.rbxl.lock
+*.rbxlx.lock
+
+# Rojo generated sourcemap
+sourcemap.json
+
+# Local tool / OS artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Local environment / secrets (never commit credentials)
+.env
+.env.*
