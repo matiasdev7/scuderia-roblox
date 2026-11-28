@@ -101,9 +101,10 @@ Reputation is not the same as driving skill. Define global ranking formulas tran
 - **MVP**: preset original team colors, accent patterns, and curated emblem IDs (safe by construction, zero unmoderated image uploads), plus server-filtered text (`TextService:FilterStringAsync`) for team names, short tags, and championship names/descriptions.
 - **Post-MVP**: broader livery/uniform/headquarters customization only after moderation, asset validation, and reporting workflows are established.
 
-## 9. Unresolved product decisions (owner input required)
-1. **Team membership cardinality**: Can a player belong to only one team at a time, or multiple teams?
-2. **MVP vehicle archetype**: Formula / open-wheel or GT / touring car for the first prototype?
-3. **MVP grid order (without qualifying)**: Registration order, reverse championship standings, or random?
-4. **Mid-race disconnect handling**: Permanent DNF + spectate on rejoin, or allow re-spawning in pit lane?
-5. **MVP community discovery**: Join-by-code only for MVP, or also a small public directory of open championships?
+## 9. Unresolved & resolved product decisions
+- **Team membership cardinality (Resolved 2026-11-28):** 1 active team per player enforced in MVP, modeled as an array (`teamIds: { string }`) in `Players` so `1:N` can be enabled later without schema migration.
+- **MVP community discovery (Resolved 2026-11-28):** Supports **both** `joinCode` and a bounded public directory (`PublicDirectory`) for `public` championships, plus `private` championships accessible only by `joinCode`.
+- **Remaining open decisions (Phase 1 polish / Phase 3):**
+  1. **MVP vehicle archetype:** Formula / open-wheel or GT / touring car for the final MVP car?
+  2. **MVP grid order (without qualifying):** Registration order, reverse championship standings, or random?
+  3. **Mid-race disconnect handling:** Permanent DNF + spectate on rejoin, or allow re-spawning in pit lane?

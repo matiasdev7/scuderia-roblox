@@ -1,47 +1,35 @@
-# ADR 0005: Toolchain, partially-managed Rojo workflow, Luau typing, and testing
+# ADR 0005: Toolchain, Roblox Studio MCP workflow, Luau typing, and testing
 
-- **Status:** Proposed
+- **Status:** Accepted (Updated 2026-11-28: migrated live Studio sync from Rojo to **Roblox Studio MCP**)
 - **Date:** 2026-11-28
 
 ## Context
-Environment inspection on 2026-11-28 verified:
-- **Installed:** Roblox Studio, Git `2.55.0`, Rojo `7.7.1` (via Aftman `0.3.0`), Rokit `1.2.0`.
-- **Workspace state:** Not yet a Git repo; contains `aftman.toml`, `default.project.json` (stock `rojo init` template with hardcoded `Baseplate` and `Lighting` `Voxel`), `sourcemap.json`, and placeholder `src/` scripts.
-- **Not installed:** `selene`, `stylua`, `lune`, `luau-lsp`, `wally`.
-
-Official Rojo documentation (`rojo.space`) now recommends **Rokit** (the modern successor to unmaintained Aftman) and uses `$ignoreUnknownInstances` to support **partially-managed** projects where programmers manage Luau code in Git/Rojo while 3D artists/builders author maps and vehicles in Roblox Studio.
+SCUDERIA originally bootstrapped with a partially-managed Rojo 7.7.1 workflow (`default.project.json`). On 2026-11-28, the owner decided to retire Rojo completely and standardize all live Roblox Studio interaction on the **Roblox Studio MCP** server (`multi_edit`, `execute_luau`, `search_game_tree`, `start_stop_play`, `get_console_output`, `save_place`, and Roblox's built-in `rbx-network-simulator` / `rbx-perf-profiling` skills).
 
 ## Decision
-1. **Partially-managed Rojo 7.7.x workflow:**
-   - **Git + Rojo own all Luau source code** (`src/shared`, `src/server`, `src/client`) via a single-script entrypoint per runtime (`init.server.luau`, `init.client.luau`) for deterministic bootstrap order and explicit dependency injection.
-   - **Roblox Studio owns 3D place assets** (circuits, vehicle models, lighting, sound/visual instances).
-   - Remove the stock `Baseplate` and `Lighting` overrides from `default.project.json` in Slice 0 and ensure Studio-authored containers are protected with `$ignoreUnknownInstances` so `rojo serve` never deletes tracks or car models.
-2. **Migrate toolchain manifest from Aftman to Rokit:**
-   - Replace `aftman.toml` with `rokit.toml` (Rokit `1.2.0` is already installed locally) pinning:
-     - `rojo-rbx/rojo@7.7.1`
-     - `Kampfkarren/selene` (Luau linter)
-     - `JohnnyMorganz/StyLua` (formatter)
-     - `lune-org/lune` (standalone Luau runtime for fast headless unit tests)
-   - Do **not** add Wally/Pesde or third-party Luau frameworks (e.g., Knit) until a concrete need is demonstrated.
+1. **Roblox Studio MCP as the sole Studio integration layer (no Rojo):**
+   - All script creation/editing, instance inspection, playtesting, network latency simulation, unit testing, and place saving in Roblox Studio are performed directly through the **Roblox Studio MCP** server.
+   - `default.project.json`, `sourcemap.json`, the `rojo` entry in `rokit.toml`, and local `src/` / `tests/` mirrors are removed so Roblox Studio (cloud-versioned place) is the single source of truth for Luau code, while the Git repository holds product, architecture, ADR, and operational documentation (`docs/`).
+   - Single-script entrypoint per runtime (`init.server.luau` → `ServerScriptService.Server`, `init.client.luau` → `StarterPlayer.StarterPlayerScripts.Client`) is preserved for deterministic bootstrap order.
+2. **Lean Rokit CLI toolchain (`rokit.toml`):**
+   - `Kampfkarren/selene@0.32.0` (Luau linter)
+   - `JohnnyMorganz/StyLua@2.6.0` (formatter)
+   - `lune-org/lune@0.11.1` (standalone Luau runtime for fast headless unit tests)
+   - No Rojo, Wally, Pesde, or third-party Luau frameworks (e.g., Knit) until a concrete need is demonstrated.
 3. **Strict Luau typing (`--!strict`):**
-   - All new `.luau` files start with `--!strict`.
-   - Maintain up-to-date `sourcemap.json` (gitignored) for Luau LSP and static checks.
-   - Evaluate Roblox's **New Luau Type Solver** (`Workspace.UseNewLuauTypeSolver`) in Slice 0; adopt if stable with our modules.
+   - All `.luau` modules start with `--!strict`.
 4. **Two-tier pragmatic test strategy:**
-   - **Tier 1 — Headless pure-Luau unit tests (`tests/`, run via `lune`):** Test pure domain logic that has zero Roblox Engine runtime dependencies (championship points & tie-breakers, attendance deadline/state machine, remote payload validators, lap/sector plausibility math, DataStore serialization/migration helpers). Fast, deterministic, runnable in CI/CLI.
-   - **Tier 2 — In-Studio / Staging integration tests:** Documented manual + scripted test checklists run in Roblox Studio Local Server (multi-client driving, remote security rejection tests) and the published Staging Experience (DataStore persistence, MemoryStore session locking, TeleportService reserved servers).
+   - **Tier 1 — Headless pure-Luau unit tests (`tests/`, run via `lune`):** Test pure domain logic with zero Roblox Engine dependencies (vehicle dynamics, plausibility math, checkpoint sequencing, lap timing, finish ordering, championship points, attendance state machine).
+   - **Tier 2 — Automated & manual Studio MCP integration tests:** Execute playtests directly in Roblox Studio via MCP (`start_stop_play`, `execute_luau`, `get_console_output`, `settings().Network` latency shaping) plus Staging Experience tests for DataStore/MemoryStore/TeleportService.
 
 ## Alternatives considered
-1. **Fully-managed Rojo (everything including maps in `.rbxmx` files in Git):** Painful merge conflicts and slow diffs for 3D tracks and vehicle models in Roblox.
-2. **Keep legacy `aftman.toml`:** Works today, but Aftman is superseded by Rokit (which is already installed on this machine).
-3. **No headless unit tests (Studio-only testing):** Slow feedback loop for complex domain rules (points, tie-breakers, attendance transitions, idempotency) and makes automated regression checks impossible outside Studio.
+1. **Keep Rojo 7.7.x (`rojo serve`):** Rejected by owner in favor of direct Roblox Studio MCP authoring and automated in-Studio playtesting/profiling without maintaining a separate Rojo sync daemon or plugin.
+2. **Studio-only without Git mirror (`src/`):** Rejected—loses version history, `stylua`/`selene` static checks, and fast headless `lune` unit tests.
 
 ## Consequences
 ### Positive
-- Clean separation between version-controlled code and Studio-authored 3D assets.
-- Automated formatting, linting, and fast pure-Luau unit tests with minimal toolchain footprint.
-- Deterministic startup order via single server/client entrypoints and explicit module wiring.
+- Zero Rojo plugin/port setup or sync conflicts; agents can edit scripts, run playtests, simulate network latency, inspect live Server/Client DataModels, and read Output logs in one loop.
+- Keeps fast CLI formatting (`stylua`), linting (`selene`), and pure-Luau unit tests (`lune`) in Git.
 
 ### Trade-offs
-- 3D assets (tracks/cars) live in `.rbxl` / Roblox Cloud (Team Create) rather than plain text in Git, requiring disciplined version snapshots/backups of the Staging and Production places.
-- Pure-Luau modules tested under `lune` must keep Roblox-API adapters behind thin interfaces (which also improves modular monolith hygiene!).
+- Changes to scripts must be kept in sync between local `src/` (Git) and Roblox Studio via MCP (`multi_edit`), and places saved via `save_place` / Studio `Ctrl+S`.

@@ -1,6 +1,6 @@
 # ADR 0002: DataStore aggregates, contention control, and consistency
 
-- **Status:** Proposed
+- **Status:** Accepted (Approved by owner on 2026-11-28)
 - **Date:** 2026-11-28
 
 ## Context
@@ -21,7 +21,8 @@ A naive relational-style layout or storing an entire active championship + all a
    - `Championships` store → key `c_<champId>`: ruleset, organizer ID, calendar metadata, registered team/driver roster, compiled standings summary, `revision`.
    - `EventAttendance` store → key `ea_<champId>_<round>`: per-round attendance map and reserve substitutions, isolated from the main championship config key to isolate write contention.
    - `EventResults` store → key `er_<champId>_<round>`: **immutable once finalized** official race result document with embedded participant snapshots (`userId`, `teamId`, `teamNameSnapshot`, laps, times, points, `idempotencyKey`).
-   - `JoinCodes` store → key `jc_<code>`: maps a short uppercase join code to `champId` so community teams can join championships in O(1) without `ListKeysAsync`.
+   - `JoinCodes` store → key `jc_<code>`: maps a short uppercase join code to `champId` so community teams can join public or private championships in O(1) without `ListKeysAsync`.
+   - `PublicDirectory` store → key `dir_open_champs`: bounded list (max 50 entries) of active `visibility = "public"` championships for MVP browsing; `visibility = "private"` championships are never added to this directory and are joinable strictly by `joinCode`.
 2. **Use `UpdateAsync` with schema versioning and idempotency**:
    - Every aggregate includes `schemaVersion` and monotonic `revision`.
    - Consequential mutations (especially publishing official results and applying points to standings) carry an `idempotencyKey` checked inside `UpdateAsync`. If already recorded in `Championships.appliedEventKeys`, the callback returns `nil` (aborting write without double-counting).
@@ -49,6 +50,6 @@ A naive relational-style layout or storing an entire active championship + all a
 - Cross-aggregate invariants (e.g., player's `teamId` vs. team's roster list) can briefly drift if a server crashes mid-operation; requires lightweight self-healing checks on read (the Team aggregate is authoritative for roster membership).
 - Public championship discovery in MVP relies on join codes (and optionally a single small curated/recent directory key) rather than full-text search.
 
-## Open questions
-- Should a player be allowed to belong to multiple teams simultaneously, or strictly one team? (Affects `Players` schema and invitation validation.)
-- Do we need a small public directory key (e.g., latest 50 open community championships) in MVP, or is join-by-code sufficient?
+## Resolved design decisions (2026-11-28)
+- **Team membership cardinality:** Enforced as **1 active team per player** in MVP, but modeled in `Players` (`p_<userId>`) as `teamIds: { string }` (array) so expanding to `1:N` later requires zero schema migration.
+- **Championship discovery:** Supports **both** `joinCode` (for public & private championships) and a bounded `PublicDirectory` key (`dir_open_champs`) for public championships; private championships (`visibility = "private"`) stay hidden from the public directory.

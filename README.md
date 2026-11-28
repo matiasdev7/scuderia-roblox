@@ -3,7 +3,7 @@
 A community-driven motorsport platform built on Roblox.
 
 ## Current status
-**Pre-production / foundation validated.** The repository contains product, architecture, ADR, planning, risk, and operations documentation alongside an initial `rojo init` code scaffold (`default.project.json`, `aftman.toml`, and placeholder `src/` scripts). No gameplay systems are implemented yet, and Git version control has not yet been initialized in the local workspace.
+**Slice 1A & Slice 1B completed via Roblox Studio MCP.** [ADR 0004](docs/adr/0004-vehicle-physics-and-race-integrity.md) is **Accepted** (`ServerAuthority` locked after 0/100/200 ms & 1/10/20-car benchmarks). Workflow migrated from Rojo to **Roblox Studio MCP** ([ADR 0005](docs/adr/0005-toolchain-rojo-luau-and-testing.md)). Slice 1B minimal race loop (server-authoritative sequential checkpoints, `os.clock()` timing, 5-light countdown semáforo, live HUD, and results table) is implemented and verified in Studio.
 
 ## Vision
 SCUDERIA lets players create and participate in motorsport communities: persistent teams, independent championships, scheduled race events, attendance management, multiplayer races, and official competitive records.
@@ -23,9 +23,9 @@ The experience should feel like a traditional motorsport institution: prestigiou
 - **Roblox Studio** for 3D authoring (tracks, vehicles, lighting), integration testing, and publishing.
 - **Luau (`--!strict`)** for server, client, and shared game logic.
 - **Roblox-native services** (`DataStoreService`, `OrderedDataStore`, `MemoryStoreService`, `MessagingService`, `TeleportService`, `TextService`) for persistence, coordination, matchmaking, and moderation.
-- **Rojo 7.7.x** in a partially-managed workflow (filesystem/Git owns Luau source; Studio owns 3D place assets).
-- **Rokit** (proposed migration from legacy Aftman) for pinned CLI tooling (`rojo`, plus proposed `selene`, `stylua`, and `lune`).
-- **Git** for version control.
+- **Roblox Studio MCP** for direct live script authoring, playtesting, network latency simulation, and place management (Rojo retired per [ADR 0005](docs/adr/0005-toolchain-rojo-luau-and-testing.md)).
+- **Rokit** for pinned CLI tooling (`selene`, `stylua`, `lune`).
+- **Git** for version control (`src/` mirrors Studio scripts 1:1).
 
 ## Repository map
 - `AGENTS.md` — persistent engineering rules and workflow for coding agents.

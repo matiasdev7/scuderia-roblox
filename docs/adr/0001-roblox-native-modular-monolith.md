@@ -1,6 +1,6 @@
 # ADR 0001: Start with a Roblox-native modular monolith
 
-- **Status:** Proposed
+- **Status:** Accepted (Approved by owner on 2026-11-28)
 - **Date:** 2026-11-28
 
 ## Context
